@@ -11,7 +11,6 @@
     <div class="max-w-3xl mx-auto px-4 py-8">
         <div class="mb-4 flex flex-wrap items-center gap-4">
             <a href="{% url 'moments_list' %}" class="text-rose-500 font-medium text-sm">&larr; Назад до моментів</a>
-            <a href="{% url 'comic_story' %}" class="text-rose-500 font-medium text-sm hover:text-rose-600">Комікс 📖</a>
         </div>
         
         <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-rose-100">
@@ -46,7 +45,7 @@
             <div class="space-y-3">
                 {% for item in bucket_items %}
                 <div class="flex items-center justify-between p-4 rounded-xl border {% if item.is_completed %}bg-gray-50 border-gray-100 text-gray-400 line-through{% else %}bg-white border-rose-100 text-gray-700 shadow-sm{% endif %}">
-                    <div class="flex items-center gap-3">
+                    <div class="flex min-w-0 flex-1 items-center gap-3">
                         <form action="{% url 'toggle_bucket_item' item.id %}" method="POST">
                             {% csrf_token %}
                             <button type="submit" aria-label="{% if item.is_completed %}Позначити ідею невиконаною{% else %}Позначити ідею виконаною{% endif %}" class="text-xl text-rose-500 transition hover:scale-110">
@@ -57,7 +56,15 @@
                                 {% endif %}
                             </button>
                         </form>
-                        <span class="font-medium text-sm">{{ item.title }}</span>
+                        <form action="{% url 'edit_bucket_item' item.id %}" method="POST" class="flex min-w-0 flex-1 items-center gap-2">
+                            {% csrf_token %}
+                            <input type="text" name="title" value="{{ item.title }}" maxlength="255" required
+                                   aria-label="Назва ідеї побачення"
+                                   class="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-medium focus:border-rose-300 focus:bg-white focus:outline-none">
+                            <button type="submit" class="shrink-0 text-xs font-semibold text-rose-500 hover:text-rose-700">
+                                Зберегти
+                            </button>
+                        </form>
                     </div>
                 </div>
                 {% empty %}

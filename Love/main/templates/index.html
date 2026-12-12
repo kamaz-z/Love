@@ -18,7 +18,6 @@
             <a href="{% url 'moments_list' %}" class="text-rose-500 hover:text-rose-600 transition">Спогади</a>
             <a href="{% url 'moment_create' %}" class="hover:text-rose-500 transition">Додати спогад 💌</a>
             <a href="{% url 'bucket_list' %}" class="hover:text-rose-500 transition">Банка Ідей 🫙</a>
-            <a href="{% url 'comic_story' %}" class="hover:text-rose-500 transition">Комікс 📖</a>
             <a href="{% url 'random_moment' %}" class="hover:text-rose-500 transition">Згадаймо... 🎲</a>
         </div>
     </nav>
@@ -82,15 +81,23 @@
                     <span class="text-gray-400">
                         <i class="fa-regular fa-calendar mr-1"></i>{{ moment.date|date:"d.m.Y" }}
                     </span>
-                    <span class="rounded-full bg-rose-50 px-2.5 py-1 font-semibold text-rose-700">
-                        {{ moment.get_category_display }}
+                    <span class="flex flex-wrap justify-end gap-1">
+                        {% for label in moment.get_category_labels %}
+                            <span class="rounded-full bg-rose-50 px-2.5 py-1 font-semibold text-rose-700">{{ label }}</span>
+                        {% endfor %}
                     </span>
                 </div>
                 <h3 class="mb-4 text-lg font-bold text-gray-800">{{ moment.title }}</h3>
-                <a href="{% url 'moment_detail' moment.id %}" class="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:text-rose-700">
-                    Читати більше
-                    <i class="fa-solid fa-arrow-right text-xs"></i>
-                </a>
+                <div class="flex flex-wrap items-center gap-4">
+                    <a href="{% url 'moment_detail' moment.id %}" class="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:text-rose-700">
+                        Читати більше
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </a>
+                    <a href="{% url 'moment_edit' moment.id %}" class="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-rose-600">
+                        <i class="fa-solid fa-pencil"></i>
+                        Редагувати
+                    </a>
+                </div>
                 </div>
             </div>
             {% empty %}

@@ -19,6 +19,16 @@ class MultipleImageField(forms.ImageField):
 
 
 class MomentForm(forms.ModelForm):
+    category = forms.MultipleChoiceField(
+        choices=Moment.CATEGORY_CHOICES,
+        label='Категорії',
+        widget=forms.CheckboxSelectMultiple(
+            attrs={
+                'class': 'category-checkboxes',
+            }
+        ),
+    )
+
     additional_images = MultipleImageField(
         required=False,
         label='Додаткові фото (необов’язково)',
@@ -76,11 +86,6 @@ class MomentForm(forms.ModelForm):
                 }
             ),
             'period': forms.Select(
-                attrs={
-                    'class': 'w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm focus:border-rose-400 focus:outline-none',
-                }
-            ),
-            'category': forms.Select(
                 attrs={
                     'class': 'w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm focus:border-rose-400 focus:outline-none',
                 }

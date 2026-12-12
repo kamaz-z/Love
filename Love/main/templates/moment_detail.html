@@ -13,9 +13,6 @@
             <i class="fa-solid fa-arrow-left"></i>
             Назад до спогадів
         </a>
-        <a href="{% url 'comic_story' %}" class="mb-6 ml-4 inline-flex items-center gap-2 text-sm font-medium text-rose-600 hover:text-rose-700">
-            Комікс 📖
-        </a>
 
         <article class="overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm">
             {% if moment.image %}
@@ -29,9 +26,11 @@
             <div class="space-y-6 p-6 md:p-8">
                 <header>
                     <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
-                        <span class="rounded-full bg-rose-50 px-3 py-1 font-semibold text-rose-700">
-                            {{ moment.get_category_display }}
-                        </span>
+                        {% for label in moment.get_category_labels %}
+                            <span class="rounded-full bg-rose-50 px-3 py-1 font-semibold text-rose-700">
+                                {{ label }}
+                            </span>
+                        {% endfor %}
                         <span class="text-gray-500">{{ moment.date|date:"d.m.Y" }}</span>
                     </div>
                     <h1 class="text-3xl font-bold text-gray-800">{{ moment.title }}</h1>
@@ -68,6 +67,10 @@
                         </div>
                     {% endif %}
                 </dl>
+                <a href="{% url 'moment_edit' moment.id %}" class="inline-flex items-center gap-2 rounded-xl bg-rose-500 px-5 py-3 text-sm font-semibold text-white shadow transition hover:bg-rose-600">
+                    <i class="fa-solid fa-pencil"></i>
+                    Редагувати спогад
+                </a>
             </div>
         </article>
     </main>
