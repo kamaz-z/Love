@@ -29,6 +29,7 @@ Do not commit the real `.env` file.
 Run:
 
 ```bash
+pip install --upgrade -r requirements.txt
 python manage.py migrate
 python manage.py collectstatic --noinput
 python manage.py createsuperuser
