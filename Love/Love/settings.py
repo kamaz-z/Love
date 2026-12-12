@@ -92,6 +92,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'Love.wsgi.application'
 
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
