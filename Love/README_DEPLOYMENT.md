@@ -13,7 +13,7 @@
 
 ## Environment variables
 
-Set these variables in PythonAnywhere environment configuration or create a `/home/<username>/Love/.env` file:
+Set these variables in the PythonAnywhere WSGI environment or create a `/home/<username>/Love/Love/.env` file:
 
 ```dotenv
 DJANGO_SECRET_KEY=<a-long-random-secret>
