@@ -4,12 +4,13 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+import json
 
 from .forms import MomentForm
-from .models import BucketItem, Moment, MomentPhoto
+from .models import BucketItem, DateInvitationResponse, Moment, MomentPhoto
 
 @login_required(login_url='login')
 def Moment_form(request: HttpRequest) -> HttpResponse:
@@ -25,6 +26,30 @@ def Moment_form(request: HttpRequest) -> HttpResponse:
         moment_form = MomentForm()
 
     return render(request, 'forms.html', {'moment_form': moment_form})
+
+
+@login_required(login_url='login')
+def edit_moment(request: HttpRequest, moment_id: int) -> HttpResponse:
+    moment = get_object_or_404(Moment, pk=moment_id)
+    if request.method == 'POST':
+        moment_form = MomentForm(request.POST, request.FILES, instance=moment)
+        if moment_form.is_valid():
+            moment = moment_form.save()
+            for image in moment_form.cleaned_data['additional_images']:
+                MomentPhoto.objects.create(moment=moment, image=image)
+            messages.success(request, 'Спогад успішно оновлено!')
+            return redirect('moment_detail', moment_id=moment.pk)
+    else:
+        moment_form = MomentForm(instance=moment)
+
+    return render(
+        request,
+        'forms.html',
+        {
+            'moment_form': moment_form,
+            'editing_moment': moment,
+        },
+    )
 
 def login_view(request: HttpRequest) -> HttpResponse:
     if request.user.is_authenticated:
@@ -87,13 +112,30 @@ def moments_list(request: HttpRequest) -> HttpResponse:
     if selected_period != 'all':
         moments = moments.filter(period=selected_period)
     if selected_category != 'all':
-        moments = moments.filter(category=selected_category)
+        moments = [
+            moment
+            for moment in moments
+            if (
+                selected_category in moment.category
+                if isinstance(moment.category, list)
+                else moment.category == selected_category
+            )
+        ]
+
+    if isinstance(moments, list):
+        moments = sorted(
+            moments,
+            key=lambda moment: (moment.date, moment.created_at),
+            reverse=True,
+        )
+    else:
+        moments = moments.order_by('-date', '-created_at')
 
     return render(
         request,
         'index.html',
         {
-            'moments': moments.order_by('-date', '-created_at'),
+            'moments': moments,
             'selected_period': selected_period,
             'selected_category': selected_category,
         },
@@ -144,9 +186,60 @@ def toggle_bucket_item(_request: HttpRequest, item_id: int) -> HttpResponse:
 
 
 @login_required(login_url='login')
+@require_POST
+def edit_bucket_item(request: HttpRequest, item_id: int) -> HttpResponse:
+    item = get_object_or_404(BucketItem, pk=item_id)
+    title = request.POST.get('title', '').strip()
+    if not title:
+        messages.error(request, 'Назва ідеї не може бути порожньою.')
+    elif len(title) > 255:
+        messages.error(request, 'Назва ідеї має містити не більше 255 символів.')
+    else:
+        item.title = title
+        item.save(update_fields=['title'])
+        messages.success(request, 'Ідею оновлено!')
+    return redirect('bucket_list')
+
+
+@login_required(login_url='login')
 def random_moment(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         'random.moment.html',
         {'random_moment': Moment.objects.order_by('?').first()},
     )
+
+
+def date_invitation(request: HttpRequest) -> HttpResponse:
+    return render(request, 'Pobachennia.html')
+
+
+@require_POST
+def submit_date_invitation(request: HttpRequest) -> JsonResponse:
+    try:
+        payload = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Некоректні дані.'}, status=400)
+
+    main_events = payload.get('mainEvents', [])
+    event_details = payload.get('eventDetails', {})
+    food = str(payload.get('food', '')).strip()
+    comment = str(payload.get('comment', '')).strip()
+
+    if not isinstance(main_events, list):
+        return JsonResponse({'error': 'Некоректний формат подій.'}, status=400)
+    if not isinstance(event_details, dict):
+        return JsonResponse({'error': 'Некоректний формат деталей подій.'}, status=400)
+    if not food or len(food) > 100:
+        return JsonResponse({'error': 'Оберіть страву зі списку.'}, status=400)
+    if len(comment) > 2000:
+        return JsonResponse({'error': 'Коментар надто довгий.'}, status=400)
+
+    response = DateInvitationResponse.objects.create(
+        attending=payload.get('attending') is True,
+        main_events=main_events,
+        event_details=event_details,
+        food=food,
+        comment=comment,
+    )
+    return JsonResponse({'ok': True, 'id': response.pk})

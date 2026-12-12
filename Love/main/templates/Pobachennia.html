@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff7f2">
+  <title>Маленьке запрошення 💌</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #482f37;
+      background: #fff7f2;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px 16px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 12% 18%, #ffe1dc 0, transparent 34%),
+        radial-gradient(ellipse at 90% 85%, #f8e6e9 0, transparent 32%),
+        #fff7f2;
+    }
+
+    .card {
+      width: min(100%, 520px);
+      padding: clamp(26px, 7vw, 48px);
+      border: 1px solid #f4d9d4;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 22px 65px rgba(107, 57, 68, 0.12);
+    }
+
+    .envelope {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      width: 100%;
+      min-height: 270px;
+      place-items: center;
+      overflow: hidden;
+      padding: 24px;
+      border: 1px solid #e8b8b2;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #f8d8d1, #edbcb8);
+      color: #854750;
+      box-shadow: 0 14px 32px rgba(107, 57, 68, 0.15);
+      text-align: center;
+    }
+
+    .envelope:hover {
+      background: linear-gradient(145deg, #f8d8d1, #edbcb8);
+    }
+
+    .envelope::before {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      background: linear-gradient(145deg, #f4ccc5, #eab0ad);
+      clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+      content: "";
+    }
+
+    .envelope-flap {
+      position: absolute;
+      z-index: 3;
+      inset: 0 0 auto;
+      height: 62%;
+      background: #e6aaa8;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top;
+      transition: transform 650ms ease;
+      backface-visibility: hidden;
+    }
+
+    .envelope.is-opening .envelope-flap {
+      transform: rotateX(180deg);
+    }
+
+    .envelope-message {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      margin-top: 85px;
+      font-size: 1.05rem;
+    }
+
+    .envelope-stamp {
+      display: grid;
+      width: 58px;
+      height: 58px;
+      place-items: center;
+      border: 2px solid rgba(133, 71, 80, 0.3);
+      border-radius: 50%;
+      background: #fff1ed;
+      font-size: 1.8rem;
+    }
+
+    .envelope[hidden],
+    #invitation-content[hidden] {
+      display: none;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: #bd6f79;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.2rem, 9vw, 3.2rem);
+      font-weight: 500;
+      line-height: 1.05;
+      text-align: center;
+    }
+
+    .intro {
+      margin: 16px 0 28px;
+      color: #765d63;
+      font-size: 1.05rem;
+      line-height: 1.65;
+      text-align: center;
+    }
+
+    .heart {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 2rem;
+      text-align: center;
+    }
+
+    form {
+      display: grid;
+      gap: 20px;
+    }
+
+    .answer-options,
+    .event-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .answer-option,
+    .event-option {
+      min-height: 48px;
+      padding: 12px 16px;
+      border: 1px solid #f1d8d5;
+      border-radius: 16px;
+      background: #fff9f7;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+      line-height: 1.5;
+      transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+    }
+
+    .answer-option[aria-pressed="true"],
+    .event-option[aria-pressed="true"] {
+      border-color: #bd6f79;
+      background: #fff0ee;
+      color: #854750;
+    }
+
+    .answer-option:disabled {
+      border-color: #e8dfe0;
+      background: #f4f0f0;
+      color: #9c8d90;
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    .answer-option:disabled:hover {
+      transform: none;
+      background: #f4f0f0;
+    }
+
+    .event-option {
+      border-radius: 12px;
+    }
+
+    .event-option:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .event-option:disabled:hover {
+      transform: none;
+      background: #fff9f7;
+    }
+
+    .event-details {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .event-details:empty {
+      display: none;
+    }
+
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border: 1px solid #f1d8d5;
+      border-radius: 12px;
+      background: #fff;
+      text-align: left;
+    }
+
+    .detail-table caption {
+      padding: 11px 12px;
+      background: #fff4f1;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .detail-table td {
+      padding: 9px 12px;
+      border-top: 1px solid #f4e7e4;
+    }
+
+    .detail-table label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 1px 0 0;
+      accent-color: #c76f7a;
+      flex: 0 0 auto;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid #e8d2cf;
+      border-radius: 12px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+    }
+
+    select {
+      min-height: 48px;
+      padding: 0 13px;
+    }
+
+    textarea {
+      min-height: 100px;
+      padding: 12px 13px;
+      resize: vertical;
+    }
+
+    select:focus-visible,
+    textarea:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #e8a7ae;
+      outline-offset: 3px;
+    }
+
+    button {
+      min-height: 48px;
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 999px;
+      background: #bd6f79;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: #a95864;
+    }
+
+    .status {
+      min-height: 1.4em;
+      margin: -8px 0 0;
+      color: #536f53;
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <button class="envelope" id="envelope" type="button" aria-label="Відкрити запрошення" aria-expanded="false" aria-controls="invitation-content">
+      <span class="envelope-message">
+        <span class="envelope-stamp" aria-hidden="true">💌</span>
+        <span>Натисни, щоб відкрити запрошення</span>
+      </span>
+      <span class="envelope-flap" aria-hidden="true"></span>
+    </button>
+
+    <div id="invitation-content" hidden>
+      <span class="heart" aria-hidden="true">💌</span>
+      <p class="eyebrow">Маю до тебе маленьке питання</p>
+      <h1 id="invitation-title" tabindex="-1">Підеш зі мною<br>на побачення?</h1>
+      <p class="intro">Обіцяю гарну компанію, смачну їжу<br>і трохи особливий вечір ✨</p>
+
+      <form id="date-form">
+        {% csrf_token %}
+        <div class="answer-options" aria-label="Відповідь на запрошення">
+          <button class="answer-option" id="attending" type="button" aria-pressed="false">
+            Так! Із задоволенням піду на побачення 💕
+          </button>
+          <button class="answer-option" id="not-attending" type="button" disabled aria-label="Відповідь «Ні» недоступна">
+            Ні, не піду 🙈
+          </button>
+        </div>
+
+        <div class="event-picker">
+          <span class="field-label" id="event-label">ОСНОВНА ПОДІЯ 🎉 (обери до двох)</span>
+          <div class="event-options" id="event-options" role="group" aria-labelledby="event-label"></div>
+          <div class="event-details" id="event-details"></div>
+        </div>
+
+        <div>
+          <label class="field-label" for="food">Що будемо їсти?</label>
+          <select id="food" name="food" required>
+            <option value="" selected disabled>Обери щось смачненьке</option>
+            <option>Суші 🍣</option>
+            <option>Піца 🍕</option>
+            <option>Паста 🍝</option>
+            <option>Ресторан✨</option>
+            <option>Десерт і кава 🍰</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" for="comment">Коментар або побажання</label>
+          <textarea id="comment" name="comment" placeholder="Наприклад: хочу прогулянку перед вечерею…"></textarea>
+        </div>
+
+        <button type="submit">Зберегти відповідь 💗</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <button type="button" id="download-answers">Завантажити відповіді CSV 📥</button>
+      </form>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const storageKey = "date-invitation-answers";
+      const envelope = document.getElementById("envelope");
+      const invitationContent = document.getElementById("invitation-content");
+      const invitationTitle = document.getElementById("invitation-title");
+      const form = document.getElementById("date-form");
+      const status = document.getElementById("status");
+      const attendingButton = document.getElementById("attending");
+      const eventOptions = document.getElementById("event-options");
+      const eventDetails = document.getElementById("event-details");
+      const eventChoices = [
+        { name: "Кіно", details: ["Люта Нічка 2", "Сам у дома", "Ідеальне Різдвяне побачення", "Скажене різдво","Миколай і загублений лист"] },
+        { name: "Картинг", details: ["Apex Arena"]},
+        { name: "Йдем в новий заклад", details: ["Пиши в коментар знизу який заклад",] },
+        { name: "Інше", details: ["Калік", "Просто гуляємо", "Катаємось вечірнім містом","Йдемо на каток"]},
+        {name: "Купуємо один одному лего", details: ["500-1000грн","1000-1500",'1500+']}
+      ];
+      const selectedEvents = new Set();
+      const selectedDetails = new Map();
+      const eventButtons = [];
+
+      envelope.addEventListener("click", function () {
+        envelope.classList.add("is-opening");
+        envelope.setAttribute("aria-expanded", "true");
+        envelope.disabled = true;
+
+        window.setTimeout(function () {
+          envelope.hidden = true;
+          invitationContent.hidden = false;
+          invitationTitle.focus();
+        }, 650);
+      });
+
+      function renderEventDetails() {
+        eventDetails.replaceChildren();
+
+        eventChoices.forEach(function (choice, eventIndex) {
+          if (!selectedEvents.has(choice.name)) return;
+
+          const table = document.createElement("table");
+          table.className = "detail-table";
+          const caption = document.createElement("caption");
+          caption.textContent = choice.name === "Кіно" ? "Які фільми глянути?" : "Що тобі більше до душі?";
+          table.appendChild(caption);
+
+          const body = document.createElement("tbody");
+          choice.details.forEach(function (detail) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            const label = document.createElement("label");
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.name = "event-detail-" + eventIndex;
+            checkbox.value = detail;
+            checkbox.checked = (selectedDetails.get(choice.name) || []).includes(detail);
+            checkbox.addEventListener("change", function () {
+              const details = selectedDetails.get(choice.name) || [];
+              if (checkbox.checked) {
+                details.push(detail);
+              } else {
+                details.splice(details.indexOf(detail), 1);
+              }
+              selectedDetails.set(choice.name, details);
+            });
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(detail));
+            cell.appendChild(label);
+            row.appendChild(cell);
+            body.appendChild(row);
+          });
+          table.appendChild(body);
+          eventDetails.appendChild(table);
+        });
+      }
+
+      eventChoices.forEach(function (choice) {
+        const button = document.createElement("button");
+        button.className = "event-option";
+        button.type = "button";
+        button.textContent = choice.name;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", function () {
+          if (selectedEvents.has(choice.name)) {
+            selectedEvents.delete(choice.name);
+            selectedDetails.delete(choice.name);
+            button.setAttribute("aria-pressed", "false");
+          } else if (selectedEvents.size < 2) {
+            selectedEvents.add(choice.name);
+            button.setAttribute("aria-pressed", "true");
+          } else {
+            status.textContent = "Можна обрати максимум два варіанти.";
+            return;
+          }
+
+          status.textContent = "";
+          eventButtons.forEach(function (eventButton) {
+            eventButton.disabled = selectedEvents.size === 2 &&
+              eventButton.getAttribute("aria-pressed") !== "true";
+          });
+          renderEventDetails();
+        });
+        eventButtons.push(button);
+        eventOptions.appendChild(button);
+      });
+
+      attendingButton.addEventListener("click", function () {
+        const isAttending = attendingButton.getAttribute("aria-pressed") === "true";
+        attendingButton.setAttribute("aria-pressed", String(!isAttending));
+      });
+
+      function getAnswers() {
+        try {
+          const value = localStorage.getItem(storageKey);
+          const answers = value ? JSON.parse(value) : [];
+          if (!Array.isArray(answers)) {
+            throw new Error("Збережені відповіді мають неправильний формат.");
+          }
+          return answers;
+        } catch (error) {
+          status.textContent = "Не вдалося прочитати відповіді з браузера.";
+          return null;
+        }
+      }
+
+      function downloadAnswers() {
+        const answers = getAnswers();
+        if (!answers) return;
+
+        if (answers.length === 0) {
+          status.textContent = "У цьому браузері ще немає збережених відповідей.";
+          return;
+        }
+
+        const headers = [
+          "Дата",
+          "Чи піде",
+          "Основні події",
+          "Деталі подій",
+          "Їжа",
+          "Коментар"
+        ];
+
+        const escapeCsv = function (value) {
+          const text = value == null ? "" : String(value);
+          return '"' + text.replace(/"/g, '""') + '"';
+        };
+
+        const rows = answers.map(function (answer) {
+          const eventDetailsText = Object.entries(answer.eventDetails || {})
+            .map(function ([name, details]) {
+              return name + ": " + details.join(", ");
+            })
+            .join(" | ");
+
+          return [
+            answer.submittedAt,
+            answer.attending ? "Так" : "Ні",
+            (answer.mainEvents || []).join(", "),
+            eventDetailsText,
+            answer.food,
+            answer.comment
+          ].map(escapeCsv).join(",");
+        });
+
+        const csv = "\uFEFF" + headers.map(escapeCsv).join(",") + "\r\n" + rows.join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "vidpovidi-pobachennya.csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        status.textContent = "Файл з " + answers.length + " відповідями завантажено.";
+      }
+
+      document.getElementById("download-answers").addEventListener("click", downloadAnswers);
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const answers = getAnswers();
+        if (!answers) return;
+
+        const answer = {
+          attending: attendingButton.getAttribute("aria-pressed") === "true",
+          mainEvents: Array.from(selectedEvents),
+          eventDetails: Object.fromEntries(selectedDetails),
+          food: document.getElementById("food").value,
+          comment: document.getElementById("comment").value.trim(),
+          submittedAt: new Date().toLocaleString("uk-UA")
+        };
+        answers.push(answer);
+
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(answers));
+        } catch (error) {
+          // Серверне збереження нижче не залежить від localStorage.
+        }
+
+        const csrfToken = form.querySelector("[name=csrfmiddlewaretoken]").value;
+        fetch("{% url 'submit_date_invitation' %}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken
+          },
+          body: JSON.stringify(answer)
+        }).then(function (response) {
+          if (!response.ok) {
+            throw new Error("Відповідь не вдалося зберегти на сервері.");
+          }
+          return response.json();
+        }).then(function () {
+          status.textContent = "Відповідь збережено. Дякую! 💕";
+        }).catch(function () {
+          status.textContent = "Відповідь збережено в браузері, але сервер недоступний.";
+        }).finally(function () {
+          form.reset();
+          attendingButton.setAttribute("aria-pressed", "false");
+          selectedEvents.clear();
+          selectedDetails.clear();
+          eventButtons.forEach(function (button) {
+            button.setAttribute("aria-pressed", "false");
+            button.disabled = false;
+          });
+          renderEventDetails();
+        });
+      });
+
+    }());
+  </script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 from datetime import date
 from io import BytesIO
+import json
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
@@ -8,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import NoReverseMatch, reverse
 from PIL import Image
 
-from .models import BucketItem, Moment
+from .models import BucketItem, DateInvitationResponse, Moment
 
 
 class FrontendViewTests(TestCase):
@@ -40,7 +41,14 @@ class FrontendViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'comix.html')
         self.assertContains(response, 'Як усе починалося')
-        self.assertContains(response, reverse('comic_story'))
+
+    def test_comic_link_is_hidden_from_moments_ui(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('moments_list'))
+
+        self.assertNotContains(response, 'Комікс')
+        self.assertNotContains(response, reverse('comic_story'))
 
     def test_login_page_renders(self):
         response = self.client.get(reverse('login'))
@@ -119,6 +127,24 @@ class FrontendViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context['moments']), [matching])
+
+    def test_moment_can_have_multiple_categories_and_matches_category_filter(self):
+        moment = Moment.objects.create(
+            title='Романтична смішинка',
+            description='Опис',
+            date=date(2026, 1, 1),
+            category=['romantic', 'funny'],
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('moments_list'),
+            {'period': 'all', 'category': 'funny'},
+        )
+
+        self.assertEqual(list(response.context['moments']), [moment])
+        self.assertContains(response, 'Смішно')
+        self.assertContains(response, 'романтично')
 
     def test_all_periods_filter_returns_all_moments_in_selected_category(self):
         funny_early = Moment.objects.create(
@@ -220,6 +246,40 @@ class FrontendViewTests(TestCase):
         response = self.client.get(reverse('moment_detail', args=[99999]))
         self.assertEqual(response.status_code, 404)
 
+    def test_moment_card_can_be_edited(self):
+        moment = Moment.objects.create(
+            title='Старий спогад',
+            description='Старий опис',
+            date=date(2026, 1, 1),
+            period='0-3',
+            category=['default'],
+        )
+        self.client.force_login(self.user)
+
+        edit_response = self.client.get(reverse('moment_edit', args=[moment.pk]))
+        self.assertEqual(edit_response.status_code, 200)
+        self.assertContains(edit_response, 'Редагувати спогад')
+        self.assertContains(edit_response, 'Старий спогад')
+
+        response = self.client.post(
+            reverse('moment_edit', args=[moment.pk]),
+            {
+                'title': 'Оновлений спогад',
+                'description': 'Новий опис',
+                'date': '2026-11-24',
+                'period': '3-6',
+                'category': ['romantic', 'funny'],
+                'location': 'Нова локація',
+            },
+        )
+
+        self.assertRedirects(response, reverse('moment_detail', args=[moment.pk]))
+        moment.refresh_from_db()
+        self.assertEqual(moment.title, 'Оновлений спогад')
+        self.assertEqual(moment.description, 'Новий опис')
+        self.assertEqual(moment.category, ['romantic', 'funny'])
+        self.assertEqual(moment.location, 'Нова локація')
+
     def test_moment_form_is_displayed_and_creates_moment(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse('moments_list'))
@@ -245,6 +305,7 @@ class FrontendViewTests(TestCase):
 
         moment = Moment.objects.get()
         self.assertEqual(moment.title, 'Наша прогулянка')
+        self.assertEqual(moment.category, ['romantic'])
         self.assertRedirects(response, reverse('moment_detail', args=[moment.pk]))
 
     def test_moment_form_accepts_multiple_optional_gallery_photos(self):
@@ -334,6 +395,19 @@ class FrontendViewTests(TestCase):
         with self.assertRaises(NoReverseMatch):
             reverse('convert_to_moment', args=[item.pk])
 
+    def test_bucket_idea_title_can_be_edited(self):
+        item = BucketItem.objects.create(title='Старий пікнік')
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse('edit_bucket_item', args=[item.pk]),
+            {'title': 'Пікнік на даху'},
+        )
+
+        self.assertRedirects(response, reverse('bucket_list'))
+        item.refresh_from_db()
+        self.assertEqual(item.title, 'Пікнік на даху')
+
     def test_random_moment_page_handles_empty_and_existing_database(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse('random_moment'))
@@ -347,3 +421,41 @@ class FrontendViewTests(TestCase):
         )
         response = self.client.get(reverse('random_moment'))
         self.assertEqual(response.context['random_moment'], moment)
+
+    def test_date_invitation_page_is_public_and_renders_template(self):
+        response = self.client.get(reverse('date_invitation'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'Pobachennia.html')
+        self.assertContains(response, 'Підеш зі мною')
+
+    def test_date_invitation_answer_is_saved_to_database(self):
+        response = self.client.post(
+            reverse('submit_date_invitation'),
+            data=json.dumps({
+                'attending': True,
+                'mainEvents': ['Кіно', 'Інше'],
+                'eventDetails': {'Кіно': ['Люта Нічка 2']},
+                'food': 'Суші 🍣',
+                'comment': 'Хочу прогулянку',
+            }),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        saved = DateInvitationResponse.objects.get()
+        self.assertTrue(saved.attending)
+        self.assertEqual(saved.main_events, ['Кіно', 'Інше'])
+        self.assertEqual(saved.event_details, {'Кіно': ['Люта Нічка 2']})
+        self.assertEqual(saved.food, 'Суші 🍣')
+        self.assertEqual(saved.comment, 'Хочу прогулянку')
+
+    def test_date_invitation_answer_requires_food(self):
+        response = self.client.post(
+            reverse('submit_date_invitation'),
+            data=json.dumps({'attending': True, 'food': ''}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(DateInvitationResponse.objects.count(), 0)
