@@ -62,6 +62,8 @@ class FrontendViewTests(TestCase):
         response = self.client.get(reverse('bucket_list'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Додати')
+        self.assertContains(response, reverse('date_invitation'))
+        self.assertContains(response, 'Відкрити листівку')
 
     def test_register_creates_user_and_signs_them_in(self):
         response = self.client.post(
