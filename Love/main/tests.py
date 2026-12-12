@@ -461,3 +461,27 @@ class FrontendViewTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(DateInvitationResponse.objects.count(), 0)
+
+    def test_admin_lists_full_date_invitation_response(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='admin-user',
+            email='admin@example.com',
+            password='StrongPass!2026',
+        )
+        DateInvitationResponse.objects.create(
+            attending=True,
+            main_events=['Кіно', 'Інше'],
+            event_details={'Кіно': ['Люта Нічка 2']},
+            food='Суші 🍣',
+            comment='Хочу прогулянку',
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.get(
+            reverse('admin:main_dateinvitationresponse_changelist')
+        )
+
+        self.assertEqual(response.status_code, 200)
+        for answer_part in ('Суші 🍣', 'Кіно, Інше', 'Люта Нічка 2', 'Хочу прогулянку'):
+            with self.subTest(answer_part=answer_part):
+                self.assertContains(response, answer_part)

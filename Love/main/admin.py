@@ -28,6 +28,37 @@ class BucketItemAdmin(admin.ModelAdmin):
 
 @admin.register(DateInvitationResponse)
 class DateInvitationResponseAdmin(admin.ModelAdmin):
-    list_display = ('attending', 'food', 'submitted_at')
+    list_display = (
+        'submitted_at',
+        'attending',
+        'food',
+        'main_events_display',
+        'event_details_display',
+        'comment_preview',
+    )
     list_filter = ('attending',)
     search_fields = ('food', 'comment')
+    date_hierarchy = 'submitted_at'
+
+    @admin.display(description='Основні події')
+    def main_events_display(self, response):
+        if not isinstance(response.main_events, list):
+            return '—'
+        return ', '.join(str(event) for event in response.main_events) or '—'
+
+    @admin.display(description='Деталі подій')
+    def event_details_display(self, response):
+        if not isinstance(response.event_details, dict):
+            return '—'
+        details = []
+        for event, choices in response.event_details.items():
+            if isinstance(choices, list):
+                choices = ', '.join(str(choice) for choice in choices)
+            details.append(f'{event}: {choices}')
+        return '; '.join(details) or '—'
+
+    @admin.display(description='Коментар')
+    def comment_preview(self, response):
+        if len(response.comment) > 80:
+            return f'{response.comment[:77]}...'
+        return response.comment or '—'
